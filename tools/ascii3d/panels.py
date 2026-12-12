@@ -186,13 +186,19 @@ def write_window(window: Window, full_prompt: bool, typed: bool) -> None:
 
 
 def window_html(window: Window) -> str:
-    """Return the <details> block of one window."""
+    """Return the <details> block of one window.
+
+    GitHub puts a link to the image file around a bare <img>, and a click on
+    that link opens the file and does not open the window. An <img> in a
+    <picture> does not get that link.
+    """
     body = f'<img src="{OUT}/{window.name}.svg" width="{WIDTH}" alt="{html.escape(alt_text(window))}">'
     if window.link:
         body = f'<a href="{window.link}">{body}</a>'
     return (
         f"<details{' open' if window.is_open else ''}>\n"
-        f'<summary><img src="{OUT}/{window.name}-bar.svg" width="{WIDTH}" alt="{html.escape(window.label)}"></summary>\n'
+        f'<summary><picture><img src="{OUT}/{window.name}-bar.svg" width="{WIDTH}" '
+        f'alt="{html.escape(window.label)}"></picture></summary>\n'
         f"{body}\n</details>\n"
     )
 
@@ -207,7 +213,8 @@ def renders_html() -> str:
         ("solar-car", "ASCII rendering of the 2025 solar sprint car turning in place, from its Fusion 360 assembly"),
     )
     images = "\n".join(
-        f'  <img src="assets/{name}-dark.svg" width="{RENDER_WIDTH}" alt="{html.escape(alt)}">' for name, alt in items
+        f'  <picture><img src="assets/{name}-dark.svg" width="{RENDER_WIDTH}" alt="{html.escape(alt)}"></picture>'
+        for name, alt in items
     )
     return f"<p>\n{images}\n</p>\n"
 
