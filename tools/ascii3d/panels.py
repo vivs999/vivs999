@@ -1,13 +1,13 @@
-"""Build the macOS Terminal window of the profile README, one page for each tab.
+"""Build the macOS Terminal windows of the profile README.
 
 Run from the repository root:
 
     uv run python tools/ascii3d/panels.py
 
-The README is the "about" tab. Each project tab is a page in tabs/. A tab is
-a link to its page, and each page shows the same window with its own tab
-active. GitHub does not run scripts in a README, so a tab cannot change the
-window in place. The text of each tab is in this file, and the alt attribute
+The README has one window for each tab, one under the other. Each window
+shows its own tab as active. A tab is a link to the anchor of its window on
+the same page. GitHub does not run scripts in a README, so a tab cannot change
+a window in place. The text of each tab is in this file, and the alt attribute
 of each body image has the same text.
 """
 
@@ -22,8 +22,6 @@ WIDTH = 820
 PLUS_WIDTH = 48
 WRAP = 90
 ASSETS = Path("assets/terminal")
-PROFILE_URL = "https://github.com/vivs999"
-PAGE_URL = "https://github.com/vivs999/vivs999/blob/main/tabs"
 RENDER_WIDTH = 410
 
 ABOUT = (
@@ -45,12 +43,8 @@ class Tab:
     repo: str = ""
 
     @property
-    def page(self) -> Path:
-        return Path("README.md") if self.name == "about" else Path("tabs") / f"{self.name}.md"
-
-    @property
-    def url(self) -> str:
-        return PROFILE_URL if self.name == "about" else f"{PAGE_URL}/{self.name}.md"
+    def anchor(self) -> str:
+        return f"tab-{self.name}"
 
 
 TABS = [
@@ -150,7 +144,7 @@ def body_lines(tab: Tab) -> list[Line]:
     if tab.repo:
         lines.append(prompt(f"open {tab.repo}", tab.folder))
     else:
-        lines.append([Span("Click a tab above to open a project.", "accent")])
+        lines.append([Span("Click a tab to jump to a project on this page.", "accent")])
         lines.append([])
         lines.append(prompt("", tab.folder))
     return lines
@@ -195,10 +189,10 @@ def picture(prefix: str, stem: str, width: int, alt: str) -> str:
 
 
 def window_html(active: Tab, prefix: str) -> str:
-    """Return the three rows of the window. The tabs have no space between them."""
+    """Return the anchor and the three rows of the window. The tabs have no space between them."""
     title = picture(prefix, f"title-{active.name}", WIDTH, f"vivaan — {active.folder} — zsh")
     tabs = "".join(
-        f'<a href="{tab.url}">'
+        f'<a href="#{tab.anchor}">'
         + picture(prefix, f"tab-{tab.name}-{'active' if tab is active else 'idle'}", tab_width(i), f"{tab.label} tab")
         + "</a>"
         for i, tab in enumerate(TABS)
@@ -207,7 +201,7 @@ def window_html(active: Tab, prefix: str) -> str:
     body = picture(prefix, f"body-{active.name}", WIDTH, alt_text(active))
     if active.repo:
         body = f'<a href="{active.repo}">{body}</a>'
-    return f'<p align="center">\n{title}<br>\n{tabs}<br>\n{body}\n</p>\n'
+    return f'<a name="{active.anchor}"></a>\n<p align="center">\n{title}<br>\n{tabs}<br>\n{body}\n</p>\n'
 
 
 def renders_html(prefix: str) -> str:
@@ -230,14 +224,13 @@ def renders_html(prefix: str) -> str:
 
 def main() -> None:
     write_assets()
-    Path("tabs").mkdir(exist_ok=True)
+    parts = []
     for tab in TABS:
-        prefix = "assets" if tab.name == "about" else "../assets"
-        page = window_html(tab, f"{prefix}/terminal")
+        parts.append(window_html(tab, "assets/terminal"))
         if tab.name == "about":
-            page += "\n" + renders_html(prefix)
-        tab.page.write_text(page)
-        print(f"wrote {tab.page}")
+            parts.append(renders_html("assets"))
+    Path("README.md").write_text("\n".join(parts))
+    print(f"wrote README.md with {len(TABS)} windows")
 
 
 if __name__ == "__main__":
