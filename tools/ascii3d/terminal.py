@@ -1,8 +1,8 @@
 """Draw the parts of a macOS Terminal window as SVG images.
 
-A window has three rows: the title bar, the tab bar and the body. The README
-shows each part as its own image, so that each tab can be a link. Each part
-has a light and a dark version for the GitHub themes.
+A window is a title bar and a body. The body is a stack of segments that join
+with no gap, so that each segment can be its own link. Each part has a light
+and a dark version for the GitHub themes.
 
 A body is a list of lines. Each line is a list of spans. Each span has a text
 and a role. The role sets the color and the weight. A command line is the
@@ -17,10 +17,8 @@ UI_FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial
 CHAR_WIDTH_EM = 0.602
 PAD = 16
 TITLE_H = 38
-TAB_H = 34
 RADIUS = 10
 LINE_HEIGHT_EM = 1.5
-LINE_DELAY_S = 0.08
 BUTTONS = ("#ff5f57", "#febc2e", "#28c840")
 
 
@@ -29,9 +27,6 @@ class Palette:
     chrome: str
     border: str
     title: str
-    tab_text: str
-    tab_active: str
-    tab_active_text: str
     body: str
     text: str
     prompt: str
@@ -43,9 +38,6 @@ LIGHT = Palette(
     chrome="#e9e9e9",
     border="#c9c9c9",
     title="#3a3a3a",
-    tab_text="#6e6e6e",
-    tab_active="#ffffff",
-    tab_active_text="#1f1f1f",
     body="#ffffff",
     text="#1f2328",
     prompt="#6e7781",
@@ -56,9 +48,6 @@ DARK = Palette(
     chrome="#2b2b2b",
     border="#3d3d3d",
     title="#d0d0d0",
-    tab_text="#9a9a9a",
-    tab_active="#1e1e1e",
-    tab_active_text="#f0f0f0",
     body="#1e1e1e",
     text="#d4d4d4",
     prompt="#8b949e",
@@ -108,41 +97,25 @@ def title_bar_svg(title: str, width: float, palette: Palette) -> str:
     return _document(width, TITLE_H, title, style, content)
 
 
-def tab_svg(label: str, width: float, active: bool, palette: Palette, first: bool, last: bool) -> str:
-    """Return one tab of the tab bar. The active tab is a light pill with bold text."""
-    style = (
-        f"text{{font-family:{UI_FONT_STACK};font-size:12px;text-anchor:middle;"
-        f"fill:{palette.tab_active_text if active else palette.tab_text};font-weight:{600 if active else 400}}}"
-    )
-    sides = f'<line x1="0.5" y1="0" x2="0.5" y2="{TAB_H}" stroke="{palette.border}"/>' if first else ""
-    if last:
-        sides += f'<line x1="{width - 0.5:.1f}" y1="0" x2="{width - 0.5:.1f}" y2="{TAB_H}" stroke="{palette.border}"/>'
-    pill = (
-        f'<rect x="4" y="4" width="{width - 8:.1f}" height="{TAB_H - 8}" rx="7" fill="{palette.tab_active}" '
-        f'stroke="{palette.border}"/>'
-        if active
-        else f'<line x1="{width - 0.5:.1f}" y1="10" x2="{width - 0.5:.1f}" y2="{TAB_H - 10}" stroke="{palette.border}"/>'
-    )
-    content = (
-        f'<rect x="0" y="0" width="{width:.1f}" height="{TAB_H}" fill="{palette.chrome}"/>{pill}{sides}'
-        f'<text x="{width / 2:.1f}" y="{TAB_H / 2 + 4}">{escape(label)}</text>'
-    )
-    return _document(width, TAB_H, label, style, content)
-
-
 def body_svg(
-    lines: list[Line], width: float, palette: Palette, title: str, font_px: float = 14.0, typed: bool = False
+    lines: list[Line], width: float, palette: Palette, title: str, bottom: bool, cursor: bool, font_px: float = 14.0
 ) -> str:
-    """Return the body: square top corners, so that it joins the tab bar above it.
+    """Return one segment of the window body.
 
-    If `typed` is true, the lines appear one at a time and a cursor blinks
-    after the last line. Each line stays visible if a viewer does not run CSS
-    animation.
+    A segment has square top corners and no top edge, so that it joins the
+    part above it. If `bottom` is true, the segment has rounded bottom corners
+    and a bottom edge. Otherwise it has only side edges, so that the next
+    segment joins it. If `cursor` is true, a cursor blinks after the last line.
     """
     line_px = font_px * LINE_HEIGHT_EM
     height = PAD + len(lines) * line_px + PAD
     w, h, r = width - 1, height - 1, RADIUS
-    shape = f"M0.5 0 V{h - r + 0.5} a{r} {r} 0 0 0 {r} {r} H{w - r + 0.5} a{r} {r} 0 0 0 {r} -{r} V0"
+    if bottom:
+        shape = f"M0.5 0 V{h - r + 0.5} a{r} {r} 0 0 0 {r} {r} H{w - r + 0.5} a{r} {r} 0 0 0 {r} -{r} V0"
+        edges = f'<path d="{shape}" fill="none" stroke="{palette.border}"/>'
+    else:
+        shape = f"M0 0 V{height:.1f} H{width:.1f} V0"
+        edges = f'<path d="M0.5 0 V{height:.1f} M{w + 0.5:.1f} 0 V{height:.1f}" fill="none" stroke="{palette.border}"/>'
     colors = {"text": palette.text, "prompt": palette.prompt, "command": palette.command, "accent": palette.accent}
     rows = []
     for i, line in enumerate(lines):
@@ -151,27 +124,20 @@ def body_svg(
             f"{escape(s.text)}</tspan>"
             for s in line
         )
-        delay = f' style="animation-delay:{i * LINE_DELAY_S:.2f}s"' if typed else ""
-        rows.append(f'<text class="l" x="{PAD}" y="{PAD + (i + 0.78) * line_px:.1f}"{delay}>{spans}</text>')
+        rows.append(f'<text x="{PAD}" y="{PAD + (i + 0.78) * line_px:.1f}">{spans}</text>')
     style = f"text{{font-family:{FONT_STACK};font-size:{font_px}px;white-space:pre}}"
-    cursor = ""
-    if typed:
+    block = ""
+    if cursor:
         x = PAD + sum(len(s.text) for s in lines[-1]) * font_px * CHAR_WIDTH_EM
         y = PAD + (len(lines) - 1) * line_px + (line_px - font_px * 1.2) / 2
-        cursor = (
+        block = (
             f'<rect class="cursor" x="{x:.1f}" y="{y:.1f}" width="{font_px * 0.6:.1f}" height="{font_px * 1.2:.1f}" '
-            f'fill="{palette.command}" style="animation-delay:{len(lines) * LINE_DELAY_S:.2f}s"/>'
+            f'fill="{palette.command}"/>'
         )
         style += (
-            ".l{animation:show .01s linear backwards}"
-            ".cursor{animation:blink 1.1s steps(1,end) infinite backwards}"
-            "@keyframes show{from{opacity:0}to{opacity:1}}"
+            ".cursor{animation:blink 1.1s steps(1,end) infinite}"
             "@keyframes blink{0%{opacity:1}50%{opacity:0}100%{opacity:0}}"
-            "@media (prefers-reduced-motion:reduce){.l,.cursor{animation:none}}"
+            "@media (prefers-reduced-motion:reduce){.cursor{animation:none}}"
         )
-    content = (
-        f'<path d="{shape} Z" fill="{palette.body}"/><path d="{shape}" fill="none" stroke="{palette.border}"/>'
-        + "".join(rows)
-        + cursor
-    )
+    content = f'<path d="{shape} Z" fill="{palette.body}"/>{edges}' + "".join(rows) + block
     return _document(width, height, title, style, content)

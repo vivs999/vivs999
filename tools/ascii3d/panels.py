@@ -1,14 +1,14 @@
-"""Build the macOS Terminal windows of the profile README.
+"""Build the macOS Terminal window of the profile README, and the README itself.
 
 Run from the repository root:
 
     uv run python tools/ascii3d/panels.py
 
-The README has one window for each tab, one under the other. Each window
-shows its own tab as active. A tab is a link to the anchor of its window on
-the same page. GitHub does not run scripts in a README, so a tab cannot change
-a window in place. The text of each tab is in this file, and the alt attribute
-of each body image has the same text.
+The window has one pane. Its body is a stack of segments: one for the about
+text and one for each project. The segments join with no gap, so the body
+looks like one pane, and each project segment is a link to its repository.
+The text of each segment is in this file, and the alt attribute of each image
+has the same text.
 """
 
 import hashlib
@@ -17,13 +17,13 @@ import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
-from terminal import THEMES, Line, Span, body_svg, prompt, tab_svg, title_bar_svg
+from terminal import THEMES, Line, Span, body_svg, prompt, title_bar_svg
 
 WIDTH = 820
-PLUS_WIDTH = 48
 WRAP = 90
 ASSETS = Path("assets/terminal")
 RENDER_WIDTH = 410
+TITLE = "vivaan — ~ — zsh"
 
 ABOUT = (
     "I write simulation and machine-learning code. I'm a computational physics research intern at Vanderbilt "
@@ -36,22 +36,17 @@ ABOUT = (
 
 
 @dataclass(frozen=True)
-class Tab:
+class Segment:
     name: str
-    label: str
     folder: str
     sections: list[tuple[str, str]]
+    enter: str = ""
     repo: str = ""
 
-    @property
-    def anchor(self) -> str:
-        return f"tab-{self.name}"
 
-
-TABS = [
-    Tab(
+SEGMENTS = [
+    Segment(
         name="about",
-        label="about",
         folder="~",
         sections=[
             ("whoami", "Vivaan Rochlani"),
@@ -61,10 +56,10 @@ TABS = [
             ("ls projects", "marine-mt-structure    solar-sprint-sims    DS4Mouse"),
         ],
     ),
-    Tab(
+    Segment(
         name="marine-mt-structure",
-        label="marine-mt-structure",
         folder="marine-mt-structure",
+        enter="cd projects/marine-mt-structure",
         repo="https://github.com/vivs999/marine-mt-structure",
         sections=[
             (
@@ -94,10 +89,10 @@ TABS = [
             ("cat stack.txt", "Python, R, scikit-learn, ESM-2, Boltz-1"),
         ],
     ),
-    Tab(
+    Segment(
         name="solar-sprint",
-        label="solar-sprint-sims",
         folder="solar-sprint-sims",
+        enter="cd ../solar-sprint-sims",
         repo="https://github.com/vivs999/Senior-Solar-Sprint-Simulations",
         sections=[
             (
@@ -118,10 +113,10 @@ TABS = [
             ("cat stack.txt", "Fortran, OpenMP"),
         ],
     ),
-    Tab(
+    Segment(
         name="ds4mouse",
-        label="DS4Mouse",
         folder="DS4Mouse",
+        enter="cd ../DS4Mouse",
         repo="https://github.com/vivs999/DS4Mouse",
         sections=[
             (
@@ -135,59 +130,45 @@ TABS = [
 ]
 
 
-def body_lines(tab: Tab) -> list[Line]:
-    """Return the body lines. Each section is a command line and the text under it."""
+def segment_lines(segment: Segment, previous_folder: str, last: bool) -> list[Line]:
+    """Return the lines of one segment.
+
+    A project segment starts with the cd command into its folder, and each of
+    its commands is the heading of the text under it.
+    """
     lines: list[Line] = []
-    for command, text in tab.sections:
-        lines.append(prompt(command, tab.folder))
+    if segment.enter:
+        lines.append(prompt(segment.enter, previous_folder))
+        lines.append([])
+    for command, text in segment.sections:
+        lines.append(prompt(command, segment.folder))
         lines.extend([Span(part)] for part in textwrap.wrap(text, WRAP))
         lines.append([])
-    if tab.repo:
-        lines.append(prompt(f"open {tab.repo}", tab.folder))
-    else:
-        lines.append([Span("Click a tab to jump to a project on this page.", "accent")])
-        lines.append([])
-        lines.append(prompt("", tab.folder))
+    if segment.repo:
+        lines.append([Span(f"repository: {segment.repo}", "accent")])
+    if last:
+        lines.extend([[], prompt("", segment.folder)])
     return lines
 
 
-def alt_text(tab: Tab) -> str:
-    return " ".join(f"{command}: {text}" for command, text in tab.sections)
-
-
-def tab_width(index: int) -> int:
-    base = (WIDTH - PLUS_WIDTH) // len(TABS)
-    return base + (WIDTH - PLUS_WIDTH - base * len(TABS) if index == len(TABS) - 1 else 0)
+def alt_text(segment: Segment) -> str:
+    text = " ".join(f"{command}: {body}" for command, body in segment.sections)
+    return f"{text} Repository: {segment.repo}" if segment.repo else text
 
 
 def write_assets() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
+    for stale in ASSETS.glob("*.svg"):
+        stale.unlink()
     for theme, palette in THEMES.items():
-        for i, tab in enumerate(TABS):
-            for active in (True, False):
-                state = "active" if active else "idle"
-                svg = tab_svg(tab.label, tab_width(i), active, palette, first=i == 0, last=False)
-                (ASSETS / f"tab-{tab.name}-{state}-{theme}.svg").write_text(svg)
-            title = f"vivaan — {tab.folder} — zsh"
-            (ASSETS / f"title-{tab.name}-{theme}.svg").write_text(title_bar_svg(title, WIDTH, palette))
-            body = body_svg(body_lines(tab), WIDTH, palette, alt_text(tab), typed=tab.name == "about")
-            (ASSETS / f"body-{tab.name}-{theme}.svg").write_text(body)
-        plus = tab_svg("+", PLUS_WIDTH, False, palette, first=False, last=True)
-        (ASSETS / f"tab-plus-{theme}.svg").write_text(plus)
-
-
-def picture(prefix: str, stem: str, width: int, alt: str) -> str:
-    """Return a <picture> with a light and a dark source.
-
-    GitHub puts a link to the image file around a bare <img>. An <img> in a
-    <picture> does not get that link. The align="top" attribute removes the
-    space under each image, so that the rows of the window touch.
-    """
-    dark, light = versioned(f"{prefix}/{stem}-dark.svg"), versioned(f"{prefix}/{stem}-light.svg")
-    return (
-        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
-        f'<img src="{light}" width="{width}" align="top" alt="{html.escape(alt)}"></picture>'
-    )
+        (ASSETS / f"title-{theme}.svg").write_text(title_bar_svg(TITLE, WIDTH, palette))
+        folder = "~"
+        for i, segment in enumerate(SEGMENTS):
+            last = i == len(SEGMENTS) - 1
+            lines = segment_lines(segment, folder, last)
+            svg = body_svg(lines, WIDTH, palette, alt_text(segment), bottom=last, cursor=last)
+            (ASSETS / f"body-{segment.name}-{theme}.svg").write_text(svg)
+            folder = segment.folder
 
 
 def versioned(path: str) -> str:
@@ -200,23 +181,29 @@ def versioned(path: str) -> str:
     return f"{path}?v={digest}"
 
 
-def window_html(active: Tab, prefix: str) -> str:
-    """Return the anchor and the three rows of the window. The tabs have no space between them."""
-    title = picture(prefix, f"title-{active.name}", WIDTH, f"vivaan — {active.folder} — zsh")
-    tabs = "".join(
-        f'<a href="#{tab.anchor}">'
-        + picture(prefix, f"tab-{tab.name}-{'active' if tab is active else 'idle'}", tab_width(i), f"{tab.label} tab")
-        + "</a>"
-        for i, tab in enumerate(TABS)
+def picture(stem: str, width: int, alt: str) -> str:
+    """Return a <picture> with a light and a dark source.
+
+    GitHub puts a link to the image file around a bare <img>. An <img> in a
+    <picture> does not get that link. The align="top" attribute removes the
+    space under each image, so that the parts of the window touch.
+    """
+    dark, light = versioned(f"{stem}-dark.svg"), versioned(f"{stem}-light.svg")
+    return (
+        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
+        f'<img src="{light}" width="{width}" align="top" alt="{html.escape(alt)}"></picture>'
     )
-    tabs += picture(prefix, "tab-plus", PLUS_WIDTH, "")
-    body = picture(prefix, f"body-{active.name}", WIDTH, alt_text(active))
-    if active.repo:
-        body = f'<a href="{active.repo}">{body}</a>'
-    return f'<a name="{active.anchor}"></a>\n<p align="center">\n{title}<br>\n{tabs}<br>\n{body}\n</p>\n'
 
 
-def renders_html(prefix: str) -> str:
+def window_html() -> str:
+    rows = [picture(f"{ASSETS}/title", WIDTH, TITLE)]
+    for segment in SEGMENTS:
+        image = picture(f"{ASSETS}/body-{segment.name}", WIDTH, alt_text(segment))
+        rows.append(f'<a href="{segment.repo}">{image}</a>' if segment.repo else image)
+    return '<p align="center">\n' + "<br>\n".join(rows) + "\n</p>\n"
+
+
+def renders_html() -> str:
     items = (
         (
             "metallothionein",
@@ -224,7 +211,7 @@ def renders_html(prefix: str) -> str:
         ),
         ("solar-car", "ASCII rendering of the 2025 solar sprint car turning in place, from its Fusion 360 assembly"),
     )
-    images = "".join(picture(prefix, name, RENDER_WIDTH, alt) for name, alt in items)
+    images = "".join(picture(f"assets/{name}", RENDER_WIDTH, alt) for name, alt in items)
     caption = (
         "Left: the Boltz-1 zinc-bound model of metallothionein from the Antarctic icefish <i>Chionodraco "
         "rastrospinosus</i>, one of the 532 predicted structures in marine-mt-structure. Right: the 2025 solar sprint "
@@ -236,13 +223,8 @@ def renders_html(prefix: str) -> str:
 
 def main() -> None:
     write_assets()
-    parts = []
-    for tab in TABS:
-        parts.append(window_html(tab, "assets/terminal"))
-        if tab.name == "about":
-            parts.append(renders_html("assets"))
-    Path("README.md").write_text("\n".join(parts))
-    print(f"wrote README.md with {len(TABS)} windows")
+    Path("README.md").write_text(window_html() + "\n" + renders_html())
+    print(f"wrote README.md: one window with {len(SEGMENTS)} segments")
 
 
 if __name__ == "__main__":
