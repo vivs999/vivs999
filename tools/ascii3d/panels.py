@@ -1,35 +1,30 @@
-"""Build the terminal windows of the profile README, and the README itself.
+"""Build the macOS Terminal window of the profile README, one page for each tab.
 
 Run from the repository root:
 
     uv run python tools/ascii3d/panels.py
 
-Each window has a title bar image and a body image in assets/terminal/. The
-README puts each window in a <details> element, so a click on the title bar
-opens or closes it. The text of each window is in this file, and the alt
-attribute of each image has the same text.
+The README is the "about" tab. Each project tab is a page in tabs/. A tab is
+a link to its page, and each page shows the same window with its own tab
+active. GitHub does not run scripts in a README, so a tab cannot change the
+window in place. The text of each tab is in this file, and the alt attribute
+of each body image has the same text.
 """
 
 import html
 import textwrap
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
-from terminal import Line, Span, body_svg, command, prompt, status_bar_svg, title_bar_svg
+from terminal import THEMES, Line, Span, body_svg, prompt, tab_svg, title_bar_svg
 
-WIDTH = 800
-WRAP = 88
-OUT = Path("assets/terminal")
-README = Path("README.md")
-RENDER_WIDTH = 396
-
-BANNER = r"""
- _    ___                            ____             __    __            _
-| |  / (_)   ______ _____ _____     / __ \____  _____/ /_  / /___ _____  (_)
-| | / / / | / / __ `/ __ `/ __ \   / /_/ / __ \/ ___/ __ \/ / __ `/ __ \/ /
-| |/ / /| |/ / /_/ / /_/ / / / /  / _, _/ /_/ / /__/ / / / / /_/ / / / / /
-|___/_/ |___/\__,_/\__,_/_/ /_/  /_/ |_|\____/\___/_/ /_/_/\__,_/_/ /_/_/
-""".strip("\n").splitlines()
+WIDTH = 820
+PLUS_WIDTH = 48
+WRAP = 90
+ASSETS = Path("assets/terminal")
+PROFILE_URL = "https://github.com/vivs999"
+PAGE_URL = "https://github.com/vivs999/vivs999/blob/main/tabs"
+RENDER_WIDTH = 410
 
 ABOUT = (
     "I write simulation and machine-learning code. I'm a computational physics research intern at Vanderbilt "
@@ -42,169 +37,180 @@ ABOUT = (
 
 
 @dataclass(frozen=True)
-class Section:
-    command: str
-    text: str
-
-
-@dataclass(frozen=True)
-class Window:
+class Tab:
     name: str
     label: str
-    sections: list[Section]
-    link: str = ""
-    is_open: bool = False
-    hint: str = "click to open or close"
-    lead: list[Line] = field(default_factory=list)
+    folder: str
+    sections: list[tuple[str, str]]
+    repo: str = ""
+
+    @property
+    def page(self) -> Path:
+        return Path("README.md") if self.name == "about" else Path("tabs") / f"{self.name}.md"
+
+    @property
+    def url(self) -> str:
+        return PROFILE_URL if self.name == "about" else f"{PAGE_URL}/{self.name}.md"
 
 
-def wrapped(text: str) -> list[Line]:
-    return [[Span(part)] for part in textwrap.wrap(text, WRAP)]
-
-
-def body_lines(window: Window, full_prompt: bool) -> list[Line]:
-    """Return the body lines: each section is a command line and the text under it."""
-    lines: list[Line] = list(window.lead)
-    for section in window.sections:
-        lines.append(prompt(section.command) if full_prompt else command(section.command))
-        lines.extend(wrapped(section.text))
-        lines.append([])
-    if full_prompt:
-        lines.append(prompt(""))
-    else:
-        lines.pop()
-    return lines
-
-
-def alt_text(window: Window) -> str:
-    return " ".join(f"{s.command}: {s.text}" for s in window.sections)
-
-
-HEADER = Window(
-    name="header",
-    label="vivaan@github: ~ (zsh)",
-    hint="",
-    is_open=True,
-    lead=[*([Span(row, "accent")] for row in BANNER), []],
-    sections=[
-        Section("whoami", "Vivaan Rochlani"),
-        Section("cat about.txt", ABOUT),
-        Section("cat languages.txt", "Python, Fortran, R, C++, Swift"),
-        Section("cat tools.txt", "OpenMP, scikit-learn, ESM-2, Boltz-1, Fusion 360"),
-        Section("ls projects", "marine-mt-structure    Senior-Solar-Sprint-Simulations    DS4Mouse"),
-    ],
-)
-
-WINDOWS = [
-    Window(
-        name="renders",
-        label="~/renders",
-        link="https://github.com/vivs999/vivs999/tree/main/tools/ascii3d",
+TABS = [
+    Tab(
+        name="about",
+        label="about",
+        folder="~",
         sections=[
-            Section(
-                "cat left.txt",
-                "Metallothionein from the Antarctic icefish Chionodraco rastrospinosus. This is the Boltz-1 "
-                "zinc-bound model, one of the 532 predicted structures in marine-mt-structure.",
-            ),
-            Section("cat right.txt", "The 2025 solar sprint car, from its Fusion 360 assembly."),
-            Section(
-                "cat renderer.txt", "Both are drawn by tools/ascii3d in this repository, written in Python with numpy."
-            ),
+            ("whoami", "Vivaan Rochlani"),
+            ("cat about.txt", ABOUT),
+            ("cat languages.txt", "Python, Fortran, R, C++, Swift"),
+            ("cat tools.txt", "OpenMP, scikit-learn, ESM-2, Boltz-1, Fusion 360"),
+            ("ls projects", "marine-mt-structure    solar-sprint-sims    DS4Mouse"),
         ],
     ),
-    Window(
+    Tab(
         name="marine-mt-structure",
-        label="~/projects/marine-mt-structure",
-        link="https://github.com/vivs999/marine-mt-structure",
+        label="marine-mt-structure",
+        folder="marine-mt-structure",
+        repo="https://github.com/vivs999/marine-mt-structure",
         sections=[
-            Section(
+            (
                 "cat summary.txt",
-                "Predicts the habitat of 145 marine species from one protein, metallothionein, with a random "
-                "forest on ESM-2 sequence embeddings and Boltz-1 zinc-site geometry.",
+                (
+                    "Predicts the habitat of 145 marine species from one protein, metallothionein, with a random forest "
+                    "on ESM-2 sequence embeddings and Boltz-1 zinc-site geometry."
+                ),
             ),
-            Section(
+            (
                 "cat results/habitat.txt",
                 "0.870 accuracy (SD 0.011), in a cohort where the largest class holds 63% of records.",
             ),
-            Section("cat results/temperature.txt", "Recovers sea surface temperature at r = 0.526 (SD 0.028)."),
-            Section(
+            ("cat results/temperature.txt", "Recovers sea surface temperature at r = 0.526 (SD 0.028)."),
+            (
                 "cat results/zinc-geometry.txt",
                 "The predicted zinc geometry added nothing measurable over the sequence embeddings.",
             ),
-            Section(
+            (
                 "cat results/ancestry.txt",
-                "A phylogenetic correction (PGLS, 139 species) cuts the habitat-temperature R^2 from 0.399 to "
-                "0.095, so shared ancestry explains most of that relationship, though a smaller part stays "
-                "significant.",
+                (
+                    "A phylogenetic correction (PGLS, 139 species) cuts the habitat-temperature R^2 from 0.399 to 0.095, "
+                    "so shared ancestry explains most of that relationship, though a smaller part stays significant."
+                ),
             ),
-            Section("cat limits.txt", "The classifier itself is not corrected for ancestry."),
-            Section("cat stack.txt", "Python, R, scikit-learn, ESM-2, Boltz-1"),
+            ("cat limits.txt", "The classifier itself is not corrected for ancestry."),
+            ("cat stack.txt", "Python, R, scikit-learn, ESM-2, Boltz-1"),
         ],
     ),
-    Window(
-        name="senior-solar-sprint-simulations",
-        label="~/projects/Senior-Solar-Sprint-Simulations",
-        link="https://github.com/vivs999/Senior-Solar-Sprint-Simulations",
+    Tab(
+        name="solar-sprint",
+        label="solar-sprint-sims",
+        folder="solar-sprint-sims",
+        repo="https://github.com/vivs999/Senior-Solar-Sprint-Simulations",
         sections=[
-            Section(
+            (
                 "cat summary.txt",
-                "A Monte Carlo simulation of a Pitsco Solar Sprint car in Fortran, parallelized with OpenMP. It "
-                "models motor torque, drag and friction across thousands of car configurations.",
+                (
+                    "A Monte Carlo simulation of a Pitsco Solar Sprint car in Fortran, parallelized with OpenMP. It models "
+                    "motor torque, drag and friction across thousands of car configurations."
+                ),
             ),
-            Section(
-                "cat results.txt",
-                "It set the car's gearing and predicted the real car's performance within 10%.",
-            ),
-            Section(
+            ("cat results.txt", "It set the car's gearing and predicted the real car's performance within 10%."),
+            (
                 "cat nationals-2025.txt",
-                "At the 2025 TSA National Leadership Conference the car ran 4th fastest in the preliminary runs, "
-                "and the team reached the national semifinals (top 16).",
+                (
+                    "At the 2025 TSA National Leadership Conference the car ran 4th fastest in the preliminary runs, and "
+                    "the team reached the national semifinals (top 16)."
+                ),
             ),
-            Section("cat stack.txt", "Fortran, OpenMP"),
+            ("cat stack.txt", "Fortran, OpenMP"),
         ],
     ),
-    Window(
+    Tab(
         name="ds4mouse",
-        label="~/projects/DS4Mouse",
-        link="https://github.com/vivs999/DS4Mouse",
+        label="DS4Mouse",
+        folder="DS4Mouse",
+        repo="https://github.com/vivs999/DS4Mouse",
         sections=[
-            Section(
+            (
                 "cat summary.txt",
                 "A native Mac menu bar app that turns a USB or Bluetooth DualShock 4 touchpad into a mouse.",
             ),
-            Section("cat features.txt", "Remappable gestures and buttons, and a command-line interface."),
-            Section("cat stack.txt", "Swift"),
+            ("cat features.txt", "Remappable gestures and buttons, and a command-line interface."),
+            ("cat stack.txt", "Swift"),
         ],
     ),
 ]
 
 
-def write_window(window: Window, full_prompt: bool, typed: bool) -> None:
-    (OUT / f"{window.name}-bar.svg").write_text(title_bar_svg(window.label, WIDTH, window.hint))
-    lines = body_lines(window, full_prompt)
-    (OUT / f"{window.name}.svg").write_text(body_svg(lines, WIDTH, alt_text(window), typed=typed))
+def body_lines(tab: Tab) -> list[Line]:
+    """Return the body lines. Each section is a command line and the text under it."""
+    lines: list[Line] = []
+    for command, text in tab.sections:
+        lines.append(prompt(command, tab.folder))
+        lines.extend([Span(part)] for part in textwrap.wrap(text, WRAP))
+        lines.append([])
+    if tab.repo:
+        lines.append(prompt(f"open {tab.repo}", tab.folder))
+    else:
+        lines.append([Span("Click a tab above to open a project.", "accent")])
+        lines.append([])
+        lines.append(prompt("", tab.folder))
+    return lines
 
 
-def window_html(window: Window) -> str:
-    """Return the <details> block of one window.
+def alt_text(tab: Tab) -> str:
+    return " ".join(f"{command}: {text}" for command, text in tab.sections)
 
-    GitHub puts a link to the image file around a bare <img>, and a click on
-    that link opens the file and does not open the window. An <img> in a
-    <picture> does not get that link.
+
+def tab_width(index: int) -> int:
+    base = (WIDTH - PLUS_WIDTH) // len(TABS)
+    return base + (WIDTH - PLUS_WIDTH - base * len(TABS) if index == len(TABS) - 1 else 0)
+
+
+def write_assets() -> None:
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    for theme, palette in THEMES.items():
+        for i, tab in enumerate(TABS):
+            for active in (True, False):
+                state = "active" if active else "idle"
+                svg = tab_svg(tab.label, tab_width(i), active, palette, first=i == 0, last=False)
+                (ASSETS / f"tab-{tab.name}-{state}-{theme}.svg").write_text(svg)
+            title = f"vivaan — {tab.folder} — zsh"
+            (ASSETS / f"title-{tab.name}-{theme}.svg").write_text(title_bar_svg(title, WIDTH, palette))
+            body = body_svg(body_lines(tab), WIDTH, palette, alt_text(tab), typed=tab.name == "about")
+            (ASSETS / f"body-{tab.name}-{theme}.svg").write_text(body)
+        plus = tab_svg("+", PLUS_WIDTH, False, palette, first=False, last=True)
+        (ASSETS / f"tab-plus-{theme}.svg").write_text(plus)
+
+
+def picture(prefix: str, stem: str, width: int, alt: str) -> str:
+    """Return a <picture> with a light and a dark source.
+
+    GitHub puts a link to the image file around a bare <img>. An <img> in a
+    <picture> does not get that link. The align="top" attribute removes the
+    space under each image, so that the rows of the window touch.
     """
-    body = f'<img src="{OUT}/{window.name}.svg" width="{WIDTH}" alt="{html.escape(alt_text(window))}">'
-    if window.link:
-        body = f'<a href="{window.link}">{body}</a>'
     return (
-        f"<details{' open' if window.is_open else ''}>\n"
-        f'<summary><picture><img src="{OUT}/{window.name}-bar.svg" width="{WIDTH}" '
-        f'alt="{html.escape(window.label)}"></picture></summary>\n'
-        f"{body}\n</details>\n"
+        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{prefix}/{stem}-dark.svg">'
+        f'<img src="{prefix}/{stem}-light.svg" width="{width}" align="top" alt="{html.escape(alt)}"></picture>'
     )
 
 
-def renders_html() -> str:
-    """Return the row of the two animated renders."""
+def window_html(active: Tab, prefix: str) -> str:
+    """Return the three rows of the window. The tabs have no space between them."""
+    title = picture(prefix, f"title-{active.name}", WIDTH, f"vivaan — {active.folder} — zsh")
+    tabs = "".join(
+        f'<a href="{tab.url}">'
+        + picture(prefix, f"tab-{tab.name}-{'active' if tab is active else 'idle'}", tab_width(i), f"{tab.label} tab")
+        + "</a>"
+        for i, tab in enumerate(TABS)
+    )
+    tabs += picture(prefix, "tab-plus", PLUS_WIDTH, "")
+    body = picture(prefix, f"body-{active.name}", WIDTH, alt_text(active))
+    if active.repo:
+        body = f'<a href="{active.repo}">{body}</a>'
+    return f'<p align="center">\n{title}<br>\n{tabs}<br>\n{body}\n</p>\n'
+
+
+def renders_html(prefix: str) -> str:
     items = (
         (
             "metallothionein",
@@ -212,24 +218,26 @@ def renders_html() -> str:
         ),
         ("solar-car", "ASCII rendering of the 2025 solar sprint car turning in place, from its Fusion 360 assembly"),
     )
-    images = "\n".join(
-        f'  <picture><img src="assets/{name}-dark.svg" width="{RENDER_WIDTH}" alt="{html.escape(alt)}"></picture>'
-        for name, alt in items
+    images = "".join(picture(prefix, name, RENDER_WIDTH, alt) for name, alt in items)
+    caption = (
+        "Left: the Boltz-1 zinc-bound model of metallothionein from the Antarctic icefish <i>Chionodraco "
+        "rastrospinosus</i>, one of the 532 predicted structures in marine-mt-structure. Right: the 2025 solar sprint "
+        'car, from its Fusion 360 assembly. Both are drawn by <a href="https://github.com/vivs999/vivs999/tree/main/'
+        'tools/ascii3d">a small ASCII renderer</a>.'
     )
-    return f"<p>\n{images}\n</p>\n"
+    return f'<p align="center">\n{images}\n</p>\n\n<p align="center"><sub>{caption}</sub></p>\n'
 
 
 def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    write_window(HEADER, full_prompt=True, typed=True)
-    for window in WINDOWS:
-        write_window(window, full_prompt=False, typed=False)
-    status = "[vivs999] 0:zsh* 1:renders 2:marine-mt-structure 3:solar-sprint 4:ds4mouse"
-    (OUT / "status.svg").write_text(status_bar_svg(status, "github.com/vivs999", WIDTH))
-    parts = [window_html(HEADER), renders_html(), *(window_html(w) for w in WINDOWS)]
-    parts.append(f'<img src="{OUT}/status.svg" width="{WIDTH}" alt="">\n')
-    README.write_text("\n".join(parts))
-    print(f"wrote {README} and {len(WINDOWS) + 1} windows in {OUT}")
+    write_assets()
+    Path("tabs").mkdir(exist_ok=True)
+    for tab in TABS:
+        prefix = "assets" if tab.name == "about" else "../assets"
+        page = window_html(tab, f"{prefix}/terminal")
+        if tab.name == "about":
+            page += "\n" + renders_html(prefix)
+        tab.page.write_text(page)
+        print(f"wrote {tab.page}")
 
 
 if __name__ == "__main__":
