@@ -29,28 +29,13 @@ class Theme:
     panel: str
     border: str
     caption: str
-    bar: str
 
 
 LIGHT_THEME = Theme(
-    base="#57606a",
-    amber="#9a6700",
-    cyan="#0969da",
-    red="#cf222e",
-    panel="#f6f8fa",
-    border="#d0d7de",
-    caption="#656d76",
-    bar="#eaeef2",
+    base="#57606a", amber="#9a6700", cyan="#0969da", red="#cf222e", panel="#f6f8fa", border="#d0d7de", caption="#656d76"
 )
 DARK_THEME = Theme(
-    base="#8b949e",
-    amber="#d29922",
-    cyan="#39c5cf",
-    red="#f47067",
-    panel="#0d1117",
-    border="#30363d",
-    caption="#7d8590",
-    bar="#161b22",
+    base="#8b949e", amber="#d29922", cyan="#39c5cf", red="#f47067", panel="#0d1117", border="#30363d", caption="#7d8590"
 )
 
 
@@ -71,16 +56,19 @@ def _row_text(chars: str, kinds: list[int], theme: Theme) -> str:
 
 
 def _window(width: float, height: float, theme: Theme, label: str, legend: list[tuple[str, int]]) -> str:
-    """Return the panel, the title bar, the label and the color legend of a terminal pane.
+    """Return the panel, the title bar, the label and the color legend of a terminal window.
 
     Each legend item is a text and a kind. The kind sets the color of the text.
     """
+    dots = "".join(
+        f'<circle cx="{PAD + 6 + 18 * i}" cy="{BAR / 2}" r="5.5" fill="{color}"/>'
+        for i, color in enumerate(("#ff5f57", "#febc2e", "#28c840"))
+    )
     return (
         f'<rect x="0.5" y="0.5" width="{width - 1:.1f}" height="{height - 1:.1f}" rx="10" '
         f'fill="{theme.panel}" stroke="{theme.border}"/>'
-        f'<path d="M0.5 {BAR} V10.5 a10 10 0 0 1 10 -10 H{width - 10.5:.1f} a10 10 0 0 1 10 10 V{BAR} Z" '
-        f'fill="{theme.bar}" stroke="{theme.border}"/>'
-        f'<text class="label" x="{width / 2:.1f}" y="{BAR / 2 + 4}">{escape(label)}</text>'
+        f'<line x1="0" y1="{BAR}" x2="{width:.1f}" y2="{BAR}" stroke="{theme.border}"/>'
+        f'{dots}<text class="label" x="{width / 2:.1f}" y="{BAR / 2 + 4}">{escape(label)}</text>'
         f'<line x1="0" y1="{height - FOOTER:.1f}" x2="{width:.1f}" y2="{height - FOOTER:.1f}" stroke="{theme.border}"/>'
         f'<text class="label" x="{width / 2:.1f}" y="{height - FOOTER / 2 + 4:.1f}">{_legend(legend, theme)}</text>'
     )
