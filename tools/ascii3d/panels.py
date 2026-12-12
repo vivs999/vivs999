@@ -11,6 +11,7 @@ a window in place. The text of each tab is in this file, and the alt attribute
 of each body image has the same text.
 """
 
+import hashlib
 import html
 import textwrap
 from dataclasses import dataclass
@@ -182,10 +183,21 @@ def picture(prefix: str, stem: str, width: int, alt: str) -> str:
     <picture> does not get that link. The align="top" attribute removes the
     space under each image, so that the rows of the window touch.
     """
+    dark, light = versioned(f"{prefix}/{stem}-dark.svg"), versioned(f"{prefix}/{stem}-light.svg")
     return (
-        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{prefix}/{stem}-dark.svg">'
-        f'<img src="{prefix}/{stem}-light.svg" width="{width}" align="top" alt="{html.escape(alt)}"></picture>'
+        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
+        f'<img src="{light}" width="{width}" align="top" alt="{html.escape(alt)}"></picture>'
     )
+
+
+def versioned(path: str) -> str:
+    """Return the path with a short hash of the file as a query string.
+
+    The GitHub image proxy keeps old images. A new hash gives a new URL when
+    the file changes, so the proxy fetches the new file.
+    """
+    digest = hashlib.sha1(Path(path).read_bytes()).hexdigest()[:10]
+    return f"{path}?v={digest}"
 
 
 def window_html(active: Tab, prefix: str) -> str:
