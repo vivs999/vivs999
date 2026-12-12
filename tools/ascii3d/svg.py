@@ -23,24 +23,25 @@ FOOTER = 30
 @dataclass(frozen=True)
 class Theme:
     base: str
-    sulfur: str
-    zinc: str
+    amber: str
+    cyan: str
+    red: str
     panel: str
     border: str
     caption: str
 
 
 LIGHT_THEME = Theme(
-    base="#57606a", sulfur="#9a6700", zinc="#0969da", panel="#f6f8fa", border="#d0d7de", caption="#656d76"
+    base="#57606a", amber="#9a6700", cyan="#0969da", red="#cf222e", panel="#f6f8fa", border="#d0d7de", caption="#656d76"
 )
 DARK_THEME = Theme(
-    base="#8b949e", sulfur="#d29922", zinc="#39c5cf", panel="#0d1117", border="#30363d", caption="#7d8590"
+    base="#8b949e", amber="#d29922", cyan="#39c5cf", red="#f47067", panel="#0d1117", border="#30363d", caption="#7d8590"
 )
 
 
 def _row_text(chars: str, kinds: list[int], theme: Theme) -> str:
     """Return the SVG text content for one row, with one tspan for each run of a color."""
-    colors = (theme.base, theme.sulfur, theme.zinc)
+    colors = (theme.base, theme.amber, theme.cyan, theme.red)
     parts: list[str] = []
     start = 0
     for i in range(1, len(chars) + 1):
@@ -75,8 +76,8 @@ def _window(width: float, height: float, theme: Theme, label: str, legend: list[
 
 def _legend(items: list[tuple[str, int]], theme: Theme) -> str:
     """Return the legend items as colored tspans with a wide gap between them."""
-    colors = (theme.base, theme.sulfur, theme.zinc)
-    return "     ".join(f'<tspan fill="{colors[kind]}">{escape(text)}</tspan>' for text, kind in items)
+    colors = (theme.base, theme.amber, theme.cyan, theme.red)
+    return "    ".join(f'<tspan fill="{colors[kind]}">{escape(text)}</tspan>' for text, kind in items)
 
 
 def frames_to_svg(
@@ -110,7 +111,7 @@ def frames_to_svg(
     style = (
         f"text{{font-family:{FONT_STACK};font-size:{font_px}px;white-space:pre;"
         f"text-anchor:middle;fill:{theme.base}}}"
-        f".label{{font-size:12px;fill:{theme.caption}}}"
+        f".label{{font-size:11px;fill:{theme.caption}}}"
         f".f{{visibility:hidden;animation:spin {seconds}s steps(1,end) infinite}}"
         f"@keyframes spin{{0%{{visibility:visible}}{visible_pct:.4f}%{{visibility:hidden}}"
         f"100%{{visibility:hidden}}}}"

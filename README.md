@@ -7,11 +7,15 @@ I work in Python, Fortran, R, C++ and Swift, with OpenMP, scikit-learn, ESM-2, B
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/metallothionein-dark.svg">
-    <img alt="ASCII rendering of a metallothionein protein turning in place, with its zinc ions and sulfur atoms in color" src="assets/metallothionein-light.svg" width="552">
+    <img alt="ASCII rendering of a metallothionein protein turning in place, with its zinc ions and sulfur atoms in color" src="assets/metallothionein-light.svg" width="410">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/solar-car-dark.svg">
+    <img alt="ASCII rendering of the solar sprint car turning in place, from its Fusion 360 assembly" src="assets/solar-car-light.svg" width="410">
   </picture>
 </p>
 
-<p align="center"><sub>The Boltz-1 zinc-bound model of metallothionein from the Antarctic icefish <i>Chionodraco rastrospinosus</i>, one of the 532 predicted structures in marine-mt-structure, drawn by <a href="https://github.com/vivs999/vivs999/tree/main/tools/ascii3d">a small ASCII renderer</a>.</sub></p>
+<p align="center"><sub>Left: the Boltz-1 zinc-bound model of metallothionein from the Antarctic icefish <i>Chionodraco rastrospinosus</i>, one of the 532 predicted structures in marine-mt-structure. Right: the solar sprint car, from its Fusion 360 assembly. Both are drawn by <a href="https://github.com/vivs999/vivs999/tree/main/tools/ascii3d">a small ASCII renderer</a>.</sub></p>
 
 ## Projects
 

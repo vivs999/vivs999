@@ -9,9 +9,11 @@ from pathlib import Path
 
 import numpy as np
 
+# Color kinds. svg.py maps each kind to a color of the theme.
 KIND_BASE = 0
-KIND_SULFUR = 1
-KIND_ZINC = 2
+KIND_AMBER = 1
+KIND_CYAN = 2
+KIND_RED = 3
 
 BACKBONE_RADIUS = 1.5
 SIDE_CHAIN_RADIUS = 0.55
@@ -122,12 +124,12 @@ def metalloprotein_spheres(path: Path) -> Spheres:
         cb = by_key[(s.seq, "CB")]
         parts.append((segment(by_key[(s.seq, "CA")], cb, SAMPLE_STEP), SIDE_CHAIN_RADIUS, KIND_BASE))
         parts.append((segment(cb, s.xyz, SAMPLE_STEP), SIDE_CHAIN_RADIUS, KIND_BASE))
-        parts.append((s.xyz[None, :], SULFUR_RADIUS, KIND_SULFUR))
+        parts.append((s.xyz[None, :], SULFUR_RADIUS, KIND_AMBER))
     for z in zincs:
-        parts.append((z.xyz[None, :], ZINC_RADIUS, KIND_ZINC))
+        parts.append((z.xyz[None, :], ZINC_RADIUS, KIND_CYAN))
         for s in sulfurs:
             if ZN_S_BOND_MIN <= np.linalg.norm(z.xyz - s.xyz) <= ZN_S_BOND_MAX:
-                parts.append((segment(z.xyz, s.xyz, SAMPLE_STEP), BOND_RADIUS, KIND_ZINC))
+                parts.append((segment(z.xyz, s.xyz, SAMPLE_STEP), BOND_RADIUS, KIND_CYAN))
 
     centers = np.vstack([p for p, _, _ in parts])
     radii = np.concatenate([np.full(len(p), r) for p, r, _ in parts])
