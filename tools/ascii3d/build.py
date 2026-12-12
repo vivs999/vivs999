@@ -16,6 +16,10 @@ from render import Scene, SphereScene, spin
 from svg import DARK_THEME, LIGHT_THEME, frames_to_svg
 
 CELL_ASPECT = 1.96
+# The Fusion 360 bodies of the ball joint mount that holds the solar panel.
+BALL_JOINT_MOUNT = frozenset(
+    {"MeshBody1", "MeshBody1:1", "Body2", "Body4", "Body4:1", "Body5", "Body1:24", "Body1:25", "Body1:26"}
+)
 
 
 @dataclass(frozen=True)
@@ -36,12 +40,12 @@ PROTEIN = Target(
 )
 CAR = Target(
     out=Path("assets/solar-car"),
-    title="Senior Solar Sprint car from its Fusion 360 assembly, turning",
-    label="solar sprint car  |  Fusion 360",
+    title="2025 Senior Solar Sprint car from its Fusion 360 assembly, turning",
+    label="solar sprint car  |  2025  |  Fusion 360",
     legend=[
         ("chassis", KIND_RED),
         ("solar panel", KIND_CYAN),
-        ("mounts", KIND_AMBER),
+        ("ball joint mount", KIND_AMBER),
         ("other parts", KIND_BASE),
     ],
     pitch=0.45,
@@ -65,7 +69,7 @@ def main() -> None:
     else:
         if args.obj is None:
             parser.error("the car target needs --obj")
-        target, scene = CAR, MeshScene(load_obj(args.obj))
+        target, scene = CAR, MeshScene(load_obj(args.obj, BALL_JOINT_MOUNT))
     build(target, scene, args)
 
 

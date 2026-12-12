@@ -15,7 +15,7 @@ I work in Python, Fortran, R, C++ and Swift, with OpenMP, scikit-learn, ESM-2, B
   </picture>
 </p>
 
-<p align="center"><sub>Left: the Boltz-1 zinc-bound model of metallothionein from the Antarctic icefish <i>Chionodraco rastrospinosus</i>, one of the 532 predicted structures in marine-mt-structure. Right: the solar sprint car, from its Fusion 360 assembly. Both are drawn by <a href="https://github.com/vivs999/vivs999/tree/main/tools/ascii3d">a small ASCII renderer</a>.</sub></p>
+<p align="center"><sub>Left: the Boltz-1 zinc-bound model of metallothionein from the Antarctic icefish <i>Chionodraco rastrospinosus</i>, one of the 532 predicted structures in marine-mt-structure. Right: the 2025 solar sprint car, from its Fusion 360 assembly. Both are drawn by <a href="https://github.com/vivs999/vivs999/tree/main/tools/ascii3d">a small ASCII renderer</a>.</sub></p>
 
 ## Projects
 

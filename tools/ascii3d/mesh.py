@@ -19,8 +19,6 @@ from render import Grid, Samples, apply_fog, surface_shade
 MATERIAL_RULES = (
     ("Glass", KIND_CYAN, True),
     ("(Red)", KIND_RED, False),
-    ("Bronze", KIND_AMBER, False),
-    ("Kapton", KIND_AMBER, False),
 )
 POINTS_PER_SAMPLE = 5.0
 SEED = 20260906
@@ -37,18 +35,22 @@ class Mesh:
     glass: np.ndarray
 
 
-def load_obj(path: Path) -> Mesh:
+def load_obj(path: Path, highlight: frozenset[str] = frozenset()) -> Mesh:
     """Read the vertices, the triangles and the material of each triangle from an OBJ file.
 
-    A polygon with more than three corners becomes a fan of triangles.
+    A polygon with more than three corners becomes a fan of triangles. A
+    triangle in an OBJ group (a Fusion 360 body) whose name is in `highlight`
+    gets KIND_AMBER.
     """
     vertices: list[list[float]] = []
     faces: list[list[int]] = []
     face_kind: list[int] = []
     face_glass: list[bool] = []
-    kind, glass = KIND_BASE, False
+    kind, glass, group = KIND_BASE, False, ""
     for line in path.read_text().splitlines():
-        if line.startswith("v "):
+        if line.startswith("g "):
+            group = line.split(maxsplit=1)[1]
+        elif line.startswith("v "):
             vertices.append([float(x) for x in line.split()[1:4]])
         elif line.startswith("usemtl "):
             name = line.split(maxsplit=1)[1]
@@ -58,7 +60,7 @@ def load_obj(path: Path) -> Mesh:
             corners = [c - 1 if c > 0 else len(vertices) + c for c in corners]
             for i in range(1, len(corners) - 1):
                 faces.append([corners[0], corners[i], corners[i + 1]])
-                face_kind.append(kind)
+                face_kind.append(KIND_AMBER if group in highlight and not glass else kind)
                 face_glass.append(glass)
     return Mesh(np.array(vertices), np.array(faces), np.array(face_kind), np.array(face_glass))
 
